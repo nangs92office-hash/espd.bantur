@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-SPD Pro v12.4 - Full System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        body { background-color: #f8fafc; font-family: sans-serif; font-size: 14px; }
+        @media print { 
+            .print-hidden { display: none !important; } 
+            body { background: white; }
+            .letter-page { border: none !important; box-shadow: none !important; width: 100% !important; padding: 10mm !important; margin: 0 !important; }
+        }
+        .letter-page { 
+            background: white; min-height: 297mm; padding: 15mm 20mm; margin: 20px auto; 
+            box-shadow: 0 0 20px rgba(0,0,0,0.1); font-family: "Arial", sans-serif; 
+            color: black; line-height: 1.5; max-width: 210mm;
+        }
+        .kop-container { display: flex; align-items: center; border-bottom: 4px double black; padding-bottom: 10px; margin-bottom: 20px; }
+        .kop-logo { height: 85px; width: auto; margin-right: 20px; object-contain: contain; }
+        .kop-text-wrapper { flex: 1; text-align: center; }
+        .detail-row { display: flex; margin-bottom: 10px; align-items: flex-start; }
+        .detail-label { width: 140px; min-width: 140px; }
+        .detail-sep { width: 20px; text-align: center; }
+        .detail-content { flex: 1; text-align: justify; }
+        .table-full { width: 100%; border-collapse: collapse; border: 1px solid black; }
+        .table-full td, .table-full th { border: 1px solid black; padding: 6px 10px; }
+        .signature-box { margin-top: 40px; margin-left: auto; width: 280px; }
+        .signature-space { height: 75px; }
+    </style>
+</head>
+<body class="bg-slate-50" x-data="spdApp()" x-init="init()" x-cloak>
+
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <aside class="w-full md:w-64 bg-slate-900 text-white p-6 flex flex-col shadow-xl print-hidden">
+            <div class="mb-8">
+                <h1 class="text-2xl font-bold text-indigo-400">E-SPD Pro</h1>
+                <p class="text-[10px] text-slate-400 uppercase tracking-widest">v12.4 Final Edition</p>
+            </div>
+            <nav class="space-y-1 flex-1 text-sm">
+                <button @click="page = 'dashboard'" :class="page === 'dashboard' ? 'bg-indigo-600' : ''" class="flex items-center w-full p-3 rounded-lg hover:bg-slate-800 transition text-left">📊 <span class="ml-3">Dashboard / Riwayat</span></button>
+                <button @click="openForm()" :class="page === 'form' ? 'bg-indigo-600' : ''" class="flex items-center w-full p-3 rounded-lg hover:bg-slate-800 transition text-left">📝 <span class="ml-3">Input SPD Baru</span></button>
+                <button @click="page = 'pegawai'" :class="page === 'pegawai' ? 'bg-indigo-600' : ''" class="flex items-center w-full p-3 rounded-lg hover:bg-slate-800 transition text-left">👥 <span class="ml-3">Database Pegawai</span></button>
+                <div class="pt-4 pb-2 text-[10px] font-bold text-slate-500 uppercase">Sistem & Laporan</div>
+                <button @click="page = 'config'" :class="page === 'config' ? 'bg-indigo-600' : ''" class="flex items-center w-full p-3 rounded-lg hover:bg-slate-800 transition text-left">⚙️ <span class="ml-3">Kop & TTD (Logo)</span></button>
+                <button @click="page = 'report'" :class="page === 'report' ? 'bg-indigo-600' : ''" class="flex items-center w-full p-3 rounded-lg hover:bg-slate-800 transition text-left">📅 <span class="ml-3">Rekap Bulanan</span></button>
+                <button @click="page = 'maintenance'" :class="page === 'maintenance' ? 'bg-indigo-600' : ''" class="flex items-center w-full p-3 rounded-lg hover:bg-slate-800 transition text-left">💾 <span class="ml-3">Backup & Restore</span></button>
+            </nav>
+        </aside>
+
+        <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+            
+            <div x-show="page === 'dashboard' || page === 'list'">
+                <h2 class="text-2xl font-bold mb-6">Riwayat Surat Perjalanan</h2>
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 font-bold uppercase text-slate-600 border-b text-xs">
+                            <tr><th class="p-4">Pelaksana</th><th class="p-4">Tujuan</th><th class="p-4 text-center">Dokumen</th><th class="p-4 text-right">Aksi</th></tr>
+                        </thead>
+                        <tbody class="divide-y">
+                            <template x-for="item in travels" :key="item.id">
+                                <tr class="hover:bg-slate-50">
+                                    <td class="p-4 uppercase font-bold" x-text="item.nama"></td>
+                                    <td class="p-4"><div class="text-indigo-600 font-mono text-xs" x-text="item.no_st"></div><div class="text-xs text-slate-500" x-text="item.tujuan"></div></td>
+                                    <td class="p-4 text-center space-x-1">
+                                        <button @click="selectedSuratId = item.id; page = 'print_st'" class="px-2 py-1 bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold hover:bg-indigo-200">ST</button>
+                                        <button @click="selectedSuratId = item.id; page = 'print_spd'" class="px-2 py-1 bg-amber-100 text-amber-700 rounded text-[10px] font-bold hover:bg-amber-200">SPD</button>
+                                        <button @click="openFinanceForm(item.id)" class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold hover:bg-emerald-200">BIAYA</button>
+                                    </td>
+                                    <td class="p-4 text-right"><button @click="deleteData(item.id)" class="text-red-500 font-bold">✕</button></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div x-show="page === 'form'" class="max-w-4xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Input SPD Baru</h2>
+                <div class="bg-white p-8 rounded-2xl shadow-lg border">
+                    <form @submit.prevent="submitForm" class="space-y-6">
+                        <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                            <label class="block font-bold text-indigo-700 mb-2 uppercase text-xs">Petugas Utama</label>
+                            <select @change="fillPelaksana($event.target.value)" class="w-full border p-2 rounded mb-4" required>
+                                <option value="">-- Pilih Nama Pegawai --</option>
+                                <template x-for="p in databasePegawai" :key="p.nip"><option :value="p.nip" x-text="p.nama"></option></template>
+                            </select>
+                            <input x-model="newEntry.no_st" required class="w-full border p-2 rounded font-mono" placeholder="Nomor Surat Tugas">
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <label class="block font-bold text-slate-700 mb-2 uppercase text-xs">Pengikut</label>
+                            <div class="flex gap-2 mb-4">
+                                <select x-model="tempPengikutNip" class="flex-1 border p-2 rounded text-sm">
+                                    <option value="">-- Pilih Nama Pengikut --</option>
+                                    <template x-for="p in databasePegawai" :key="p.nip"><option :value="p.nip" x-text="p.nama"></option></template>
+                                </select>
+                                <button type="button" @click="addPengikut()" class="bg-slate-800 text-white px-4 rounded font-bold text-xs uppercase">Tambah</button>
+                            </div>
+                            <div class="space-y-2">
+                                <template x-for="(p, i) in newEntry.pengikut" :key="i">
+                                    <div class="flex justify-between items-center bg-white p-2 px-3 rounded border text-xs"><span x-text="(i+1) + '. ' + p.nama"></span><button type="button" @click="removePengikut(i)" class="text-red-500 font-bold">✕</button></div>
+                                </template>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <textarea x-model="newEntry.dasar_surat" placeholder="Dasar Surat Tugas" required class="md:col-span-2 border p-2 rounded h-16"></textarea>
+                            <textarea x-model="newEntry.maksud" placeholder="Maksud Perjalanan" required class="md:col-span-2 border p-2 rounded h-16"></textarea>
+                            <input x-model="newEntry.tujuan" placeholder="Tempat Tujuan" required class="border p-2 rounded">
+                            <input x-model="newEntry.tgl" type="date" required class="border p-2 rounded">
+                        </div>
+                        <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-xl shadow-lg uppercase tracking-widest">Simpan Data</button>
+                    </form>
+                </div>
+            </div>
+
+            <div x-show="page === 'pegawai'" class="max-w-4xl mx-auto space-y-6">
+                <h2 class="text-2xl font-bold">Database Pegawai</h2>
+                <div class="bg-white p-6 rounded-xl shadow-sm border">
+                    <form @submit.prevent="savePegawai" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <input x-model="newPegawai.nama" placeholder="Nama & Gelar" required class="border p-2 rounded">
+                        <input x-model="newPegawai.nip" placeholder="NIP" required class="border p-2 rounded">
+                        <input x-model="newPegawai.jabatan" placeholder="Jabatan" required class="border p-2 rounded">
+                        <input x-model="newPegawai.pangkat" placeholder="Pangkat/Golongan" required class="border p-2 rounded">
+                        <button type="submit" class="md:col-span-2 bg-indigo-600 text-white py-2 rounded font-bold uppercase text-xs">Simpan Pegawai</button>
+                    </form>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <table class="w-full text-sm"><thead class="bg-slate-50 font-bold"><tr><th class="p-3 text-left">Nama</th><th class="p-3 text-left">NIP / Jabatan</th><th class="p-3 text-right">Aksi</th></tr></thead><tbody class="divide-y"><template x-for="p in databasePegawai" :key="p.nip"><tr><td class="p-3 uppercase font-bold" x-text="p.nama"></td><td class="p-3 font-mono text-xs" x-text="p.nip"></td><td class="p-3 text-right"><button @click="deletePegawai(p.nip)" class="text-red-500 font-bold text-xs">HAPUS</button></td></tr></template></tbody></table>
+                </div>
+            </div>
+
+            <div x-show="page === 'config'" class="max-w-2xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Pengaturan Kop & TTD</h2>
+                <div class="bg-white p-8 rounded-xl border space-y-4">
+                    <div class="flex items-center gap-4 p-4 bg-slate-50 rounded-lg border-2 border-dashed">
+                        <div class="shrink-0">
+                            <template x-if="config.logo">
+                                <img :src="config.logo" class="h-16 w-16 object-contain border bg-white p-1">
+                            </template>
+                            <template x-if="!config.logo">
+                                <div class="h-16 w-16 bg-slate-200 flex items-center justify-center text-[10px] text-slate-400">NO LOGO</div>
+                            </template>
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-xs font-bold uppercase mb-1">Logo Instansi</label>
+                            <input type="file" @change="uploadLogo" accept="image/*" class="text-xs">
+                        </div>
+                        <template x-if="config.logo">
+                            <button @click="config.logo = ''; persistData()" class="text-red-500 text-xs font-bold">Hapus</button>
+                        </template>
+                    </div>
+
+                    <hr>
+                    <input x-model="config.kop_pemda" class="w-full border p-2 rounded" placeholder="PEMDA">
+                    <input x-model="config.kop_dinas" class="w-full border p-2 rounded font-bold" placeholder="DINAS">
+                    <input x-model="config.kop_alamat" class="w-full border p-2 rounded text-xs" placeholder="Alamat & Telp">
+                    <hr>
+                    <input x-model="signer.tempat" class="w-full border p-2 rounded" placeholder="Tempat Penandatangan (e.g. Bantur)">
+                    <input x-model="signer.nama" class="w-full border p-2 rounded font-bold" placeholder="Nama Penandatangan">
+                    <input x-model="signer.jabatan" class="w-full border p-2 rounded" placeholder="Jabatan">
+                    <input x-model="signer.nip_pangkat" class="w-full border p-2 rounded font-mono text-xs" placeholder="NIP / Pangkat">
+                    <button @click="saveSettings()" class="w-full bg-emerald-600 text-white py-3 rounded font-bold uppercase">Simpan Konfigurasi</button>
+                </div>
+            </div>
+
+            <div x-show="page === 'finance_form'" class="max-w-xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Input Biaya Perjalanan</h2>
+                <div class="bg-white p-8 rounded-xl border shadow-lg space-y-4">
+                    <div class="bg-indigo-50 p-3 rounded mb-4"><p class="text-xs">Pelaksana: <strong x-text="getSelectedData().nama"></strong></p></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label class="text-xs font-bold uppercase">Uang Harian</label><input type="number" x-model="finance.harian" class="w-full border p-2 rounded"></div>
+                        <div><label class="text-xs font-bold uppercase">Transport</label><input type="number" x-model="finance.transport" class="w-full border p-2 rounded"></div>
+                        <div><label class="text-xs font-bold uppercase">Hotel</label><input type="number" x-model="finance.hotel" class="w-full border p-2 rounded"></div>
+                        <div><label class="text-xs font-bold uppercase">Lain-lain</label><input type="number" x-model="finance.lain" class="w-full border p-2 rounded"></div>
+                    </div>
+                    <button @click="saveFinance()" class="w-full bg-emerald-600 text-white py-3 rounded font-bold uppercase">Simpan & Cetak Kuitansi</button>
+                </div>
+            </div>
+
+            <div x-show="page === 'report'" class="max-w-4xl mx-auto">
+                <div class="print-hidden mb-6 flex gap-4 items-end bg-white p-4 rounded-xl border">
+                    <div><label class="block text-xs font-bold mb-1">Pilih Bulan</label><input type="month" x-model="reportMonth" class="border p-2 rounded"></div>
+                    <button @click="window.print()" class="bg-slate-800 text-white px-6 py-2 rounded font-bold text-xs">CETAK REKAP</button>
+                </div>
+                <div class="letter-page">
+                    <div class="text-center mb-6">
+                        <h2 class="font-bold uppercase text-lg">REKAPITULASI PERJALANAN DINAS</h2>
+                        <p class="text-sm">Bulan: <span class="font-bold" x-text="reportMonth"></span></p>
+                    </div>
+                    <table class="table-full text-[9pt]">
+                        <thead class="bg-slate-50">
+                            <tr><th>No</th><th>Tanggal</th><th>Nama Pegawai</th><th>Tujuan</th><th>Total Biaya</th></tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(t, i) in filteredTravels()" :key="t.id">
+                                <tr>
+                                    <td class="text-center" x-text="i+1"></td>
+                                    <td x-text="formatDate(t.tgl)"></td>
+                                    <td class="font-bold uppercase" x-text="t.nama"></td>
+                                    <td x-text="t.tujuan"></td>
+                                    <td class="text-right" x-text="formatIDR(calculateTotal(t.finance))"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div x-show="page === 'maintenance'" class="max-w-2xl mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Database & Backup</h2>
+                <div class="bg-white p-8 rounded-xl border grid grid-cols-2 gap-4">
+                    <button @click="exportDatabase()" class="bg-indigo-600 text-white py-4 rounded font-bold uppercase">Download Backup (.json)</button>
+                    <div class="border p-4 rounded bg-slate-50">
+                        <p class="text-[10px] font-bold mb-2 uppercase">Restore Data:</p>
+                        <input type="file" @change="importDatabase" accept=".json" class="text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="page === 'print_st' || page === 'print_kuitansi'">
+                <div class="print-hidden mb-4 flex justify-between items-center">
+                    <button @click="page = 'list'" class="text-xs font-bold text-slate-500 uppercase">← Kembali</button>
+                    <button @click="window.print()" class="bg-indigo-600 text-white px-6 py-2 rounded text-xs font-bold">CETAK SEKARANG</button>
+                </div>
+                
+                <div x-show="page === 'print_st'" class="letter-page">
+                    <div class="kop-container">
+                        <template x-if="config.logo">
+                            <img :src="config.logo" class="kop-logo">
+                        </template>
+                        <div class="kop-text-wrapper">
+                            <h2 class="font-bold uppercase leading-tight" x-text="config.kop_pemda"></h2>
+                            <h1 class="text-xl font-bold uppercase leading-tight" x-text="config.kop_dinas"></h1>
+                            <p class="text-xs italic mt-1" x-text="config.kop_alamat"></p>
+                        </div>
+                    </div>
+                    <div class="text-center mb-6 font-bold underline">SURAT TUGAS</div>
+                    <div class="text-center mb-6" x-text="'Nomor: ' + getSelectedData().no_st"></div>
+                    <div class="detail-row"><div class="detail-label">Dasar</div><div class="detail-sep">:</div><div class="detail-content" x-text="getSelectedData().dasar_surat"></div></div>
+                    <p class="text-center font-bold my-4 uppercase">Memerintahkan:</p>
+                    <div class="detail-row"><div class="detail-label">Kepada</div><div class="detail-sep">:</div><div class="detail-content">
+                        <div class="mb-4"><div class="font-bold" x-text="'1. ' + getSelectedData().nama"></div><div class="ml-4 text-xs">NIP. <span x-text="getSelectedData().nip"></span><br>Jabatan: <span x-text="getSelectedData().jabatan"></span></div></div>
+                        <template x-for="(p, i) in getSelectedData().pengikut" :key="i"><div class="mb-4"><div class="font-bold" x-text="(i+2) + '. ' + p.nama"></div><div class="ml-4 text-xs">NIP. <span x-text="p.nip"></span><br>Jabatan: <span x-text="p.jabatan"></span></div></div></template>
+                    </div></div>
+                    <div class="detail-row"><div class="detail-label">Untuk</div><div class="detail-sep">:</div><div class="detail-content" x-text="getSelectedData().maksud + ' di ' + getSelectedData().tujuan + ' pada tanggal ' + formatDate(getSelectedData().tgl)"></div></div>
+                    <div class="signature-box"><p x-text="(signer.tempat || 'Bantur') + ', ' + formatDate(getSelectedData().tgl)"></p><p class="font-bold uppercase" x-text="signer.jabatan"></p><div class="signature-space"></div><p class="font-bold underline" x-text="signer.nama"></p><p class="text-xs font-mono" x-text="signer.nip_pangkat"></p></div>
+                </div>
+
+                <div x-show="page === 'print_kuitansi'" class="letter-page">
+                    <div class="text-center mb-8 font-bold underline text-lg">KUITANSI PEMBAYARAN</div>
+                    <div class="space-y-4 mb-10">
+                        <div class="flex"><div class="w-40">Terima Dari</div><div x-text="': Bendahara ' + config.kop_dinas"></div></div>
+                        <div class="flex"><div class="w-40">Uang Sejumlah</div><div class="bg-slate-50 p-3 italic flex-1 border border-slate-200" x-text="': ' + terbilang(calculateTotal(getSelectedData().finance)) + ' Rupiah'"></div></div>
+                        <div class="flex"><div class="w-40">Untuk Pembayaran</div><div x-text="': Biaya Perjalanan Dinas ke ' + getSelectedData().tujuan + ' dlm rangka ' + getSelectedData().maksud"></div></div>
+                    </div>
+                    <div class="text-right pr-12"><div class="text-2xl font-bold border-4 border-black p-3 inline-block" x-text="formatIDR(calculateTotal(getSelectedData().finance))"></div></div>
+                    <div class="flex justify-between mt-12 text-center"><div class="w-64">Mengetahui,<br><strong x-text="signer.jabatan"></strong><div class="h-24"></div><strong class="underline" x-text="signer.nama"></strong></div><div class="w-64">Penerima,<br><br><div class="h-24"></div><strong class="underline" x-text="getSelectedData().nama"></strong></div></div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        function spdApp() {
+            return {
+                page: 'dashboard',
+                databasePegawai: [], travels: [], selectedSuratId: null, tempPengikutNip: '',
+                reportMonth: new Date().toISOString().slice(0, 7),
+                finance: { harian: 0, transport: 0, hotel: 0, lain: 0 },
+                config: { logo: '', kop_pemda: 'PEMERINTAH KABUPATEN MALANG', kop_dinas: 'KECAMATAN BANTUR', kop_alamat: 'Jl. Raya Bantur No. 123 Bantur, Malang 65179' },
+                signer: { nama: 'Jhon Doe, S.Sos', jabatan: 'Camat Bantur', nip_pangkat: '19700101 199003 1 001 / Pembina (IV/a)', tempat: 'Bantur' },
+                newPegawai: { nama: '', nip: '', jabatan: '', pangkat: '' },
+                newEntry: { nama: '', nip: '', jabatan: '', pangkat: '', maksud: '', tujuan: '', tgl: '', no_st: '', dasar_surat: '', pengikut: [] },
+
+                init() {
+                    this.databasePegawai = JSON.parse(localStorage.getItem('espd_p')) || [];
+                    this.travels = JSON.parse(localStorage.getItem('espd_t')) || [];
+                    this.signer = JSON.parse(localStorage.getItem('espd_s')) || this.signer;
+                    this.config = JSON.parse(localStorage.getItem('espd_c')) || this.config;
+                },
+                persistData() {
+                    localStorage.setItem('espd_p', JSON.stringify(this.databasePegawai));
+                    localStorage.setItem('espd_t', JSON.stringify(this.travels));
+                    localStorage.setItem('espd_s', JSON.stringify(this.signer));
+                    localStorage.setItem('espd_c', JSON.stringify(this.config));
+                },
+                uploadLogo(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    if (file.size > 500000) { alert("File terlalu besar! Maksimal 500KB."); return; }
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        this.config.logo = event.target.result;
+                        this.persistData();
+                    };
+                    reader.readAsDataURL(file);
+                },
+                openForm() { this.newEntry = { nama:'', nip:'', jabatan:'', pangkat:'', maksud:'', tujuan:'', tgl:'', no_st:'', dasar_surat:'', pengikut:[] }; this.page = 'form'; },
+                fillPelaksana(nip) { const p = this.databasePegawai.find(x => x.nip === nip); if(p) Object.assign(this.newEntry, { nama: p.nama, nip: p.nip, jabatan: p.jabatan, pangkat: p.pangkat }); },
+                addPengikut() { const p = this.databasePegawai.find(x => x.nip === this.tempPengikutNip); if(p && !this.newEntry.pengikut.find(x => x.nip === p.nip)) { this.newEntry.pengikut.push({...p}); this.tempPengikutNip = ''; } },
+                removePengikut(i) { this.newEntry.pengikut.splice(i, 1); },
+                submitForm() { this.travels.unshift({...this.newEntry, id: Date.now(), finance: {harian:0, transport:0, hotel:0, lain:0}}); this.persistData(); this.page = 'dashboard'; },
+                savePegawai() { this.databasePegawai.push({...this.newPegawai}); this.persistData(); this.newPegawai = {nama:'', nip:'', jabatan:'', pangkat:''}; },
+                deletePegawai(nip) { if(confirm('Hapus pegawai ini dari database?')) { this.databasePegawai = this.databasePegawai.filter(p => p.nip !== nip); this.persistData(); } },
+                deleteData(id) { if(confirm('Hapus data perjalanan ini?')) { this.travels = this.travels.filter(t => t.id !== id); this.persistData(); } },
+                openFinanceForm(id) { this.selectedSuratId = id; const item = this.getSelectedData(); this.finance = item.finance || { harian: 0, transport: 0, hotel: 0, lain: 0 }; this.page = 'finance_form'; },
+                saveFinance() { const idx = this.travels.findIndex(t => t.id === this.selectedSuratId); if(idx !== -1) { this.travels[idx].finance = {...this.finance}; this.persistData(); this.page = 'print_kuitansi'; } },
+                getSelectedData() { return this.travels.find(t => t.id == this.selectedSuratId) || {pengikut:[], finance:{}}; },
+                calculateTotal(f) { return f ? (Number(f.harian)||0) + (Number(f.transport)||0) + (Number(f.hotel)||0) + (Number(f.lain)||0) : 0; },
+                formatIDR(n) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n); },
+                formatDate(d) { return d ? new Date(d).toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}) : '-'; },
+                filteredTravels() { return this.travels.filter(t => t.tgl.startsWith(this.reportMonth)); },
+                saveSettings() { this.persistData(); alert('Konfigurasi dan TTD berhasil disimpan!'); },
+                exportDatabase() { 
+                    const d = {p:this.databasePegawai, t:this.travels, s:this.signer, c:this.config}; 
+                    const b = new Blob([JSON.stringify(d)], {type:'application/json'}); 
+                    const a = document.createElement('a'); 
+                    a.href=URL.createObjectURL(b); 
+                    a.download=`ESPD_Backup_${this.reportMonth}.json`; 
+                    a.click(); 
+                },
+                importDatabase(e) { 
+                    const f = e.target.files[0]; 
+                    if(!f) return; 
+                    const r = new FileReader(); 
+                    r.onload=(ev)=>{ 
+                        try {
+                            const d=JSON.parse(ev.target.result); 
+                            this.databasePegawai=d.p || []; this.travels=d.t || []; this.signer=d.s || this.signer; this.config=d.c || this.config; 
+                            this.persistData(); alert('Data berhasil dipulihkan!'); location.reload(); 
+                        } catch(err) { alert('Format file tidak valid!'); }
+                    }; 
+                    r.readAsText(f); 
+                },
+                terbilang(n) {
+                    if (n < 0) return "Minus " + this.terbilang(Math.abs(n));
+                    const a = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
+                    let h = "";
+                    if (n < 12) h = a[n];
+                    else if (n < 20) h = this.terbilang(n - 10) + " Belas";
+                    else if (n < 100) h = this.terbilang(Math.floor(n / 10)) + " Puluh " + this.terbilang(n % 10);
+                    else if (n < 200) h = "Seratus " + this.terbilang(n - 100);
+                    else if (n < 1000) h = this.terbilang(Math.floor(n / 100)) + " Ratus " + this.terbilang(n % 100);
+                    else if (n < 2000) h = "Seribu " + this.terbilang(n - 1000);
+                    else if (n < 1000000) h = this.terbilang(Math.floor(n / 1000)) + " Ribu " + this.terbilang(n % 1000);
+                    else if (n < 1000000000) h = this.terbilang(Math.floor(n / 1000000)) + " Juta " + this.terbilang(n % 1000000);
+                    else if (n < 1000000000000) h = this.terbilang(Math.floor(n / 1000000000)) + " Miliar " + this.terbilang(n % 1000000000);
+                    else h = "Angka Terlalu Besar";
+                    return h.replace(/\s+/g, ' ').trim();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
